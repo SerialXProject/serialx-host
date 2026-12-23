@@ -2,8 +2,8 @@
 // Compilato SOLO su Windows (vedi build.ps1). Su Linux/macOS viene compilato
 // serial_port_posix.cpp al suo posto: l'interfaccia pubblica in Arduino.h
 // resta identica su entrambe le piattaforme.
-#include "Arduino.h"
 #include <windows.h>
+#include "Arduino.h"
 #include <iostream>
 #include <cstdlib>
 

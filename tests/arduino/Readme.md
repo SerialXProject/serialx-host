@@ -1,9 +1,12 @@
 # Test dell'ambiente desktop
 
 Questa cartella permette di compilare ed eseguire la libreria SerialX Shell
-su un PC desktop (Windows, Linux o macOS), senza un Arduino reale collegato.
+su un PC desktop (Windows, Linux o macOS) emulando le chiamate API di Arduino.
 Utile per lo sviluppo e il debug: offre un logging completo dell'istanza
 mock di `Serial`, cosa non sempre facile da ottenere su un Arduino reale.
+
+> 💡 **Tip:** Non confenderlo con la versione PC!
+> Questa libreria è disponibile anche nativa per PC sfruttando anzichè la comuncazione seriale, la comunicazione Net/Tcp.
 
 ## Struttura
 
@@ -32,8 +35,8 @@ l'altra il tuo terminale seriale (es. PuTTY, minicom, screen).
 
 ### Windows: `com0com`
 
-1.  Scarica e installa [`com0com`](https://sourceforge.net/projects/com0com/)
-    (o un'alternativa simile).
+1. Scarica e installa [`com0com`](https://sourceforge.net/projects/com0com/) (o un'alternativa simile).
+    > Nota: l'unica versione che per ora funziona senza blocchi evidenti è [com0com-2.2.2.0-x64-fre-signed.zip](https://sourceforge.net/projects/com0com/files/com0com/2.2.2.0/com0com-2.2.2.0-x64-fre-signed.zip/download) su SourceForge; le altre versioni sembrano avere problemi di firma driver su Windows. 
 2.  Configura una coppia di porte seriali virtuali (es. `COM3` <-> `COM4`).
 3.  Imposta la variabile d'ambiente `SERIALX_TEST_PORT` con il nome della
     porta che userà l'eseguibile, ad es.:

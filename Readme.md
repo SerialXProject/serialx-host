@@ -1,21 +1,48 @@
-![SerialX Icon](banner.png)
+<div align="center">
+  <img src="banner.png" alt="SerialX Icon" width="100%">
 
-# SerialX Host
-![SerialX Host](https://img.shields.io/badge/SerialX_Host-v1.2.0-blue)
+  # SerialX Host
 
-![C++](https://img.shields.io/badge/C++-11-00599C?logo=cplusplus&logoColor=white)
-![Arduino](https://img.shields.io/badge/Arduino-Serial-00979D?logo=arduino&logoColor=white)
-![Net](https://img.shields.io/badge/Net-TCP-00599C)
+  [![SerialX Host](https://img.shields.io/badge/SerialX_Host-v1.2.0-blue)](https://serialxproject.github.io/serialx-docs)
+  ![C++](https://img.shields.io/badge/C++-11-00599C?logo=cplusplus&logoColor=white)
+  ![Arduino](https://img.shields.io/badge/Arduino-Serial-00979D?logo=arduino&logoColor=white)
+  ![Net](https://img.shields.io/badge/Net-TCP-00599C)
 
-Una libreria Arduino **leggera e veloce** per debug remoto, controllo e test di dispositivi embedded via porta seriale. Permette di leggere/scrivere variabili e richiamare funzioni tramite comandi testuali senza dover ricompilare il codice. 
+  Una libreria Arduino **leggera e veloce** per debug remoto, controllo e test di dispositivi embedded via porta seriale.
+</div>
 
-Oltre all'utilizzo tramite porte seriali virtualizzate e arduino emulato, la libreria supporta anche la comunicazione di rete tramite il nuovo protocollo **Tcp/Net**, espandendone l'uso ai programmi C++ Desktop (non più *Arduino-Only*).
+---
 
-**📖 Documentazione completa:** [SerialX Docs](https://serialxproject.github.io/serialx-docs)
+**SerialX Host** permette di leggere/scrivere variabili e richiamare funzioni tramite comandi testuali senza dover ricompilare il codice.
 
-## ⚡ Quick Start
+Oltre all'utilizzo tramite porte seriali virtualizzate e Arduino emulato, la libreria supporta anche la comunicazione di rete tramite il nuovo protocollo **TCP/Net**, espandendone l'uso ai programmi C++ Desktop in modo nativo (non più *Arduino-Only*).
+
+**Documentazione completa:** [SerialX Docs](https://serialxproject.github.io/serialx-docs)
+
+## Installazione
+
+**PowerShell — Solo Arduino IDE:**
+
+```powershell
+.\install-arduino-library.ps1
+```
+
+Questo script serve esclusivamente per installare la libreria in **Arduino IDE** (non per l'integrazione in progetti C++ Desktop). Per altri metodi di installazione, consulta la [documentazione completa](https://serialxproject.github.io/serialx-docs).
+
+## Configurazione
+
+Modifica il file `src/config.h` per personalizzare:
+
+- Limiti di variabili e funzioni
+- Disabilitazione delle funzionalità (batch, JSON, timestamp, logging)
+- Ottimizzazioni della memoria
+
+Per i dettagli completi sulle singole opzioni, fai riferimento alla documentazione ufficiale.
+
+## Quick Start
 
 ### Setup Minimo (Esempio Arduino)
+
 ```cpp
 #include "SerialXShell.h"
 
@@ -42,40 +69,34 @@ void loop() {
 }
 ```
 
-### Comandi da Seriale
+#### Autenticazione (Opzionale)
+
+È possibile proteggere la sessione passando una chiave nel costruttore:
+
+```cpp
+SerialXShell shell(9600, 10, 5, "myKey");  // Con password
 ```
+
+Prima di inviare altri comandi da seriale, esegui:
+
+```text
+akey myKey
+```
+
+### Comandi per interfacciarsi (Seriale o Net/Tcp)
+
+I comandi appartengono al linguaggio **SerialX_JIT** (consulta la [documentazione](https://serialxproject.github.io/serialx-docs/languages/serialx_jit/syntax/) per l'uso completo e la lista dei comandi):
+
+```text
 h                    # Help - Lista variabili
 gb led               # Leggi bool
 gi counter           # Leggi int
 sb led 1             # Scrivi bool
 r reset              # Esegui funzione
 ```
-* Questo è un vero e proprio linguaggio chiamato SerialX_JIT (leggi la documentazione per comprenderne l'uso e i comandi)
 
-## 📦 Installazione
+> **Suggerimento:** per comunicare in modo più semplice è consigliato usare la [shell apposita](https://github.com/serialxproject/serialx-shell).
 
-**PowerShell (Consigliato):**
-```powershell
-.\install.ps1
-```
+## Problemi Comuni
 
-Consulta la [documentazione completa](serialxproject.github.io/serialx-docs) per altri modi
-
-## 🔐 Autenticazione (Opzionale)
-```cpp
-SerialXShell shell(9600, 10, 5, "myKey");  // Con password
-```
-Da seriale: `akey myKey` prima di altri comandi.
-
-## ⚙️ Configurazione
-
-Modifica `src/config.h` per:
-- Limiti variabili/funzioni
-- Disabilitare features (batch, JSON, timestamp, logging)
-- Ottimizzazioni memoria
-
-Vedi documentazione completa per dettagli.
-
-## 🐛 Problemi Comuni
-
-**Variabile non si aggiorna:** Deve essere **globale**, non locale in `setup()`
+> **Importante — La variabile non si aggiorna:** assicurati che la variabile sia dichiarata come **globale** e non locale all'interno di `setup()`.

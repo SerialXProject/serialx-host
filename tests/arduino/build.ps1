@@ -1,23 +1,21 @@
 #!/usr/bin/env pwsh
-
-# Imposta la directory di lavoro sulla cartella in cui risiede lo script
-Set-Location $PSScriptRoot
+#Requires -Version 7.0
 
 $buildDir = Join-Path $PSScriptRoot "build"
 New-Item -ItemType Directory -Path $buildDir -Force | Out-Null
 
-$out = Join-Path $buildDir ("main" + ($IsWindows ? ".exe" : ""))
+$out = Join-Path $buildDir ($IsWindows ? "main.exe" : "main")
 
-# Selezione dell'implementazione seriale specifica per OS
-$serialImpl = $IsWindows `
-    ? (Join-Path $PSScriptRoot "emulator/serial_port_win.cpp") `
-    : (Join-Path $PSScriptRoot "emulator/serial_port_posix.cpp")
+# Implementazione seriale specifica per OS
+$serialName = $IsWindows ? "serial_port_win.cpp" : "serial_port_posix.cpp"
+$serialImpl = Join-Path $PSScriptRoot "emulator" $serialName
 
-# Recupera tutti i file .cpp dentro la cartella src e le sue sottocartelle
-$srcPath = Resolve-Path "$PSScriptRoot/../../src"
-$srcFiles = (Get-ChildItem -Recurse -Filter *.cpp -Path $srcPath).FullName
+$srcPath = (Resolve-Path "$PSScriptRoot/../../src").ProviderPath
 
-# Compilazione g++ con splatting (@srcFiles) per espandere tutti gli argomenti
+# @() garantisce un array anche con un solo file: splattare una stringa
+# la spezzerebbe in singoli caratteri.
+$srcFiles = @((Get-ChildItem -Path $srcPath -Recurse -File -Filter *.cpp).FullName)
+
 g++ -std=c++17 -DARDUINO=1 `
     -I"$srcPath" `
     -I"$PSScriptRoot/emulator" `
@@ -27,10 +25,10 @@ g++ -std=c++17 -DARDUINO=1 `
     "$PSScriptRoot/emulator/Arduino.cpp" `
     "$serialImpl" `
     @srcFiles `
-    -o "$out" -static -static-libstdc++
+    -o "$out" -static
 
-if ($LASTEXITCODE -eq 0) {
-    Write-Host "✅ Ok: $out" -ForegroundColor Green
-} else {
-    Write-Warning "❌ Errore"
+if ($LASTEXITCODE -ne 0) {
+    Write-Warning "❌ Errore di compilazione"
+    exit $LASTEXITCODE
 }
+Write-Host "✅ Ok: $out" -ForegroundColor Green

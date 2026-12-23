@@ -1,129 +1,156 @@
 #include "Arduino.h"
-#include <iomanip> // Per gestire i decimali
-#include <sstream>
-#include <iostream>
-#include <cstdlib>
-#include <thread>
-#include <chrono>
 
-using namespace std;
+#include <chrono>
+#include <cstdlib>
+#include <iomanip>
+#include <iostream>
+#include <sstream>
+#include <thread>
+
+// Definita in serial_port_win.cpp / serial_port_posix.cpp.
+void writeToPort(void *portHandle, bool connected, const char *s);
 
 PC_HardwareSerial Serial;
 
+namespace
+{
+    // Come Stream::timedRead() di Arduino: attende un byte fino a 1 s.
+    // Restituisce false in caso di timeout.
+    bool timedRead(PC_HardwareSerial &port, char &out)
+    {
+        using clock = std::chrono::steady_clock;
+        const auto deadline = clock::now() + std::chrono::seconds(1);
+
+        while (port.available() <= 0)
+        {
+            if (clock::now() >= deadline)
+                return false;
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+
+        out = port.read();
+        return true;
+    }
+}
+
+// =====================================================================
+// Funzioni hardware
+// =====================================================================
+
+// Non c'è hardware reale: le operazioni sui pin vengono solo tracciate.
 void pinMode(int pin, int mode)
 {
-    cout << "[PIN MODE] Pin " << pin << " impostato a " << (mode == OUTPUT ? "OUTPUT" : "INPUT") << endl;
+    std::cout << "[PIN MODE] Pin " << pin << " impostato a "
+              << (mode == OUTPUT ? "OUTPUT" : "INPUT") << std::endl;
 }
+
 void digitalWrite(int pin, int val)
 {
-    cout << "[DIGITAL WRITE] Pin " << pin << " impostato a " << val << endl;
+    std::cout << "[DIGITAL WRITE] Pin " << pin << " impostato a " << val << std::endl;
 }
-long random(int min, int max) { return max <= min ? min : min + (rand() % (max - min)); }
 
-// std::this_thread::sleep_for è cross-platform (sostituisce Sleep() di Win32
-// e usleep()/nanosleep() di POSIX con un'unica implementazione).
-void delay(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
+void delay(int ms)
+{
+    std::this_thread::sleep_for(std::chrono::milliseconds(ms));
+}
 
+// Intervallo [min, max), come in Arduino.
+long random(int min, int max)
+{
+    return max <= min ? min : min + (std::rand() % (max - min));
+}
+
+// =====================================================================
+// String
+// =====================================================================
 
 void String::trim()
 {
-    size_t start = val.find_first_not_of(" \t\n\r");
-    if (start == std::string::npos) {
+    const char *whitespace = " \t\n\v\f\r"; // stesso set di isspace()
+
+    const size_t start = val.find_first_not_of(whitespace);
+    if (start == std::string::npos)
+    {
         val.clear();
         return;
     }
-    size_t end = val.find_last_not_of(" \t\n\r");
+
+    const size_t end = val.find_last_not_of(whitespace);
     val = val.substr(start, end - start + 1);
 }
 
-// --- Implementazione di PC_HardwareSerial indipendente dalla piattaforma ---
-// (begin/end/available/read sono invece definiti nel file serial_port_win.cpp
-// o serial_port_posix.cpp, scelto a compile-time in base al sistema operativo)
+// =====================================================================
+// PC_HardwareSerial
+// begin/end/available/read sono nei file specifici per piattaforma.
+// =====================================================================
 
 PC_HardwareSerial::operator bool() const
 {
     return connected;
 }
 
+// --- Lettura ---------------------------------------------------------
+
+// Il terminatore viene consumato ma non incluso.
+// Come su Arduino, il buffer NON viene terminato con '\0'.
+size_t PC_HardwareSerial::readBytesUntil(char terminator, char *buffer, size_t length)
+{
+    size_t count = 0;
+    char c;
+
+    while (count < length && timedRead(*this, c) && c != terminator)
+        buffer[count++] = c;
+
+    return count;
+}
+
 String PC_HardwareSerial::readStringUntil(char terminator)
 {
-    String result = "";
-    while (available()) {
-        int c = read();
-        if (c < 0) break;
-        char ch = static_cast<char>(c);
-        if (ch == terminator) break;
-        result += ch;
-    }
+    String result;
+    char c;
+
+    while (timedRead(*this, c) && c != terminator)
+        result += c;
+
     return result;
 }
 
+// --- print -----------------------------------------------------------
+
+// Unico punto di uscita: tutti gli altri overload passano da qui.
 void PC_HardwareSerial::print(const char *s)
 {
-    // L'invio effettivo sulla porta seriale avviene qui sotto tramite
-    // writeToPort(), implementata per piattaforma. Vedi serial_port_*.cpp.
-    extern void writeToPort(void* portHandle, bool connected, const char* s);
     writeToPort(portHandle, connected, s);
 }
 
+void PC_HardwareSerial::print(char c) { print(std::string(1, c)); }
 void PC_HardwareSerial::print(const std::string &s) { print(s.c_str()); }
-void PC_HardwareSerial::print(int n) { print(to_string(n).c_str()); }
-void PC_HardwareSerial::print(char c) { print(string(1, c).c_str()); }
-void PC_HardwareSerial::print(unsigned int n) { print(to_string(n).c_str()); }
-void PC_HardwareSerial::print(long n) { print(to_string(n).c_str()); }
-void PC_HardwareSerial::print(unsigned long n) { print(to_string(n).c_str()); }
-void PC_HardwareSerial::print(double f) { print(f, 2); }
+void PC_HardwareSerial::print(const String &s) { print(s.c_str()); }
+void PC_HardwareSerial::print(int n) { print(std::to_string(n)); }
+void PC_HardwareSerial::print(unsigned int n) { print(std::to_string(n)); }
+void PC_HardwareSerial::print(long n) { print(std::to_string(n)); }
+void PC_HardwareSerial::print(unsigned long n) { print(std::to_string(n)); }
+void PC_HardwareSerial::print(double f) { print(f, 2); } // default Arduino: 2 decimali
 
 void PC_HardwareSerial::print(double f, int digits)
 {
-    stringstream ss;
+    std::ostringstream ss;
     ss << std::fixed << std::setprecision(digits) << f;
-    print(ss.str().c_str());
+    print(ss.str());
 }
 
+// --- println ---------------------------------------------------------
+
+// CRLF, come Arduino.
 void PC_HardwareSerial::println() { print("\r\n"); }
-void PC_HardwareSerial::println(const char *s)
-{
-    print(s);
-    print("\r\n");
-}
-void PC_HardwareSerial::println(char c)
-{
-    print(c);
-    print("\r\n");
-}
-void PC_HardwareSerial::println(const string &s)
-{
-    print(s.c_str());
-    print("\r\n");
-}
-void PC_HardwareSerial::println(int n)
-{
-    print(n);
-    print("\r\n");
-}
-void PC_HardwareSerial::println(unsigned int n)
-{
-    print(n);
-    print("\r\n");
-}
-void PC_HardwareSerial::println(long n)
-{
-    print(n);
-    print("\r\n");
-}
-void PC_HardwareSerial::println(unsigned long n)
-{
-    print(n);
-    print("\r\n");
-}
-void PC_HardwareSerial::println(double f)
-{
-    print(f);
-    print("\r\n");
-}
-void PC_HardwareSerial::println(double f, int digits)
-{
-    print(f, digits);
-    print("\r\n");
-}
+
+void PC_HardwareSerial::println(char c) { print(c); println(); }
+void PC_HardwareSerial::println(const char *s) { print(s); println(); }
+void PC_HardwareSerial::println(const std::string &s) { print(s); println(); }
+void PC_HardwareSerial::println(const String &s) { print(s); println(); }
+void PC_HardwareSerial::println(int n) { print(n); println(); }
+void PC_HardwareSerial::println(unsigned int n) { print(n); println(); }
+void PC_HardwareSerial::println(long n) { print(n); println(); }
+void PC_HardwareSerial::println(unsigned long n) { print(n); println(); }
+void PC_HardwareSerial::println(double f) { print(f); println(); }
+void PC_HardwareSerial::println(double f, int digits) { print(f, digits); println(); }

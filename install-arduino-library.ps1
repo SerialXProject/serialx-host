@@ -2,7 +2,7 @@ param(
     [string]$SourcePath = "."
 )
 
-Write-Host "Installazione SerialX..."
+Write-Host "Installazione libreria SerialX per Arduino IDE..."
 
 # Normalizza il percorso sorgente
 $SourcePath = (Resolve-Path $SourcePath).Path
