@@ -76,6 +76,7 @@ private:
 // -----------------------------------------------------------------------------
 #else
 
+#include <iostream>
 #include <string>
 #include <cstdio>
 #include <type_traits>
@@ -115,6 +116,43 @@ private:
     }
     using SocketLen = socklen_t;
 #endif
+
+namespace sx_detail {
+inline std::string machineIpAddress() {
+    char hostname[256] = {};
+    if (::gethostname(hostname, static_cast<int>(sizeof(hostname))) != 0)
+        return "non disponibile";
+    hostname[sizeof(hostname) - 1] = '\0';
+
+    addrinfo hints{};
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+
+    addrinfo* addresses = nullptr;
+    if (::getaddrinfo(hostname, nullptr, &hints, &addresses) != 0)
+        return "non disponibile";
+
+    std::string ip;
+    std::string loopbackIp;
+    for (addrinfo* address = addresses; address != nullptr; address = address->ai_next) {
+        auto* ipv4 = reinterpret_cast<sockaddr_in*>(address->ai_addr);
+        char candidate[INET_ADDRSTRLEN] = {};
+        if (::inet_ntop(AF_INET, &ipv4->sin_addr, candidate, sizeof(candidate)) == nullptr)
+            continue;
+
+        if ((ntohl(ipv4->sin_addr.s_addr) >> 24) == 127) {
+            if (loopbackIp.empty()) loopbackIp = candidate;
+        } else {
+            ip = candidate;
+            break;
+        }
+    }
+    ::freeaddrinfo(addresses);
+
+    if (!ip.empty()) return ip;
+    return loopbackIp.empty() ? "non disponibile" : loopbackIp;
+}
+}
 
 using StringType = std::string;
 
@@ -157,6 +195,7 @@ public:
             server_ = sx_detail::kInvalid;
             return false;
         }
+        std::cout << "SerialX-Net avviato all'indirizzo " << sx_detail::machineIpAddress() << " sulla porta " << port_ << ". In attesa di connessione...\n";
         return true;
     }
 

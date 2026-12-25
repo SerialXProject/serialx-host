@@ -1,16 +1,16 @@
+/* C++ Nativo (non Arduino) */
+
 #include "SerialXShell.h"
 #include <iostream>
 #include <string>
 
 using namespace std;
 
-// Variabili di stato
 bool bool_var = false;
 int int_num = 0;
 float float_num = 0;
 string str_var = "ciao"; // Usiamo std::string al posto della classe String di Arduino
 
-// Funzioni simulate (sul Pi Zero qui potrai pilotare i GPIO reali)
 void ActiveLed() {
     cout << "[LED] Acceso\n";
 }
@@ -25,7 +25,6 @@ int main() {
     SerialXShell shell(8080, 20, 20, 20, "test");
 
     // 2. Configurazione iniziale (equivalente del setup() di Arduino)
-    // (Qui non serve pinMode/digitalWrite di Arduino, gestirai i pin con librerie Linux dedicate se ti servono)
     
     // Avvia la comunicazione di rete (apre il socket TCP Server e si mette in ascolto)
     shell.startCommunication();
